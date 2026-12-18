@@ -76,24 +76,8 @@
         <div
           class="bg-white rounded-xl border border-slate-200/60 shadow-[0_2px_8px_rgba(0,0,0,0.02)] p-5 flex items-center gap-4 hover:shadow-[0_8px_16px_rgba(0,0,0,0.04)] transition-all duration-300">
           <div
-            class="w-12 h-12 rounded-xl flex items-center justify-center bg-rose-50 text-rose-600 flex-shrink-0 text-xl">
-            <img v-svg-inline src="@/assets/icons/dashboardpage/checkbox-circle-line.svg" class="w-6 h-6" />
-          </div>
-          <div>
-            <!-- Pulse skeleton for database inactiveForms value -->
-            <div
-              v-if="isLoading || isMetricLoading"
-              class="h-6 w-15 bg-slate-200 rounded animate-pulse mt-0.5 mb-1.5"></div>
-            <p v-else class="text-2xl font-bold text-slate-800 tracking-tight">{{ inactiveForms }}</p>
-            <p class="text-sm font-semibold text-slate-500 tracking-wider">Inactive Forms</p>
-          </div>
-        </div>
-
-        <div
-          class="bg-white rounded-xl border border-slate-200/60 shadow-[0_2px_8px_rgba(0,0,0,0.02)] p-5 flex items-center gap-4 hover:shadow-[0_8px_16px_rgba(0,0,0,0.04)] transition-all duration-300">
-          <div
             class="w-12 h-12 rounded-lg flex items-center justify-center bg-teal-50 text-teal-600 flex-shrink-0 text-xl">
-            <img v-svg-inline src="@/assets/icons/settingpage/inbox-archive-line.svg" class="w-6 h-6" />
+            <img v-svg-inline src="@/assets/icons/dashboardpage/checkbox-circle-line.svg" class="w-6 h-6" />
           </div>
           <div>
             <!-- Pulse skeleton for database activeForms value -->
@@ -102,6 +86,22 @@
               class="h-6 w-15 bg-slate-200 rounded animate-pulse mt-0.5 mb-1.5"></div>
             <p v-else class="text-2xl font-bold text-slate-800 tracking-tight">{{ activeForms }}</p>
             <p class="text-sm font-semibold text-slate-500 tracking-wider">Active Forms</p>
+          </div>
+        </div>
+
+        <div
+          class="bg-white rounded-xl border border-slate-200/60 shadow-[0_2px_8px_rgba(0,0,0,0.02)] p-5 flex items-center gap-4 hover:shadow-[0_8px_16px_rgba(0,0,0,0.04)] transition-all duration-300">
+          <div
+            class="w-12 h-12 rounded-xl flex items-center justify-center bg-rose-50 text-rose-600 flex-shrink-0 text-xl">
+            <img v-svg-inline src="@/assets/icons/settingpage/inbox-archive-line.svg" class="w-6 h-6" />
+          </div>
+          <div>
+            <!-- Pulse skeleton for database inactiveForms value -->
+            <div
+              v-if="isLoading || isMetricLoading"
+              class="h-6 w-15 bg-slate-200 rounded animate-pulse mt-0.5 mb-1.5"></div>
+            <p v-else class="text-2xl font-bold text-slate-800 tracking-tight">{{ inactiveForms }}</p>
+            <p class="text-sm font-semibold text-slate-500 tracking-wider">Inactive Forms</p>
           </div>
         </div>
       </div>
@@ -209,7 +209,7 @@
           </div>
           <h4 class="text-sm font-semibold text-slate-800 mb-1">Custom Fields</h4>
           <p class="text-xs text-slate-500 leading-relaxed">
-            20+ field types from text inputs to file uploads and signature capture.
+            15 field types from text inputs to date pickers and file uploads.
           </p>
         </div>
         <!-- Card 2 -->
@@ -221,7 +221,7 @@
           </div>
           <h4 class="text-sm font-semibold text-slate-800 mb-1">Analytics Tracking</h4>
           <p class="text-xs text-slate-500 leading-relaxed">
-            Track views, submissions, and conversion rates with real-time dashboards.
+            Track views, clicks, and conversion rates with real-time dashboards.
           </p>
         </div>
         <!-- Card 3 -->

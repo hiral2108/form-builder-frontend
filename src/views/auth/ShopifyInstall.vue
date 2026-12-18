@@ -47,7 +47,12 @@ onMounted(async () => {
     userStore.shop_url = shop
     sessionStorage.setItem('shop_url', shop)
     localStorage.setItem('shop_url', shop)
-    const path = !res1.plan_id ? '/plan' : '/dashboard'
+    const savedRedirect = sessionStorage.getItem('redirectPath') || localStorage.getItem('redirectPath')
+    if (savedRedirect) {
+      sessionStorage.removeItem('redirectPath')
+      localStorage.removeItem('redirectPath')
+    }
+    const path = savedRedirect || (!res1.plan_id ? '/plan' : '/dashboard')
     router.replace(path)
   }
 

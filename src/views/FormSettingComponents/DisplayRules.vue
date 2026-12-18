@@ -240,8 +240,8 @@
   };
 
   // Client-side validations for image files
-  const onCustomIconChange = (event: any) => {
-    const file = event.target.files[0];
+  const onCustomIconChange = async (event: any) => {
+    const file = event.target.files?.[0];
     if (!file) return;
 
     const allowedExtensions = ["image/jpeg", "image/png", "image/gif", "image/jpg", "image/webp"];
@@ -259,23 +259,26 @@
       return;
     }
 
+    const previousState = {
+      previewUrl: customIconUrl.value,
+      ctaIcon: displayRuleSetting.value.cta_icon,
+      ctaFile: displayRuleSetting.value.custom_cta_file,
+      ctaUrl: displayRuleSetting.value.custom_cta_url,
+    };
+
+    const tempBlobUrl = URL.createObjectURL(file);
     customIconFile.value = file;
-    customIconUrl.value = URL.createObjectURL(file);
-
-    // Update local store path configuration temporarily
-    displayRuleSetting.value.custom_cta_file = customIconUrl.value;
-    displayRuleSetting.value.custom_cta_url = customIconUrl.value;
-
-    uploadImage();
-
+    customIconUrl.value = tempBlobUrl;
     event.target.value = "";
 
-    // Select the custom upload icon in grid
-    displayRuleSetting.value.cta_icon = "upload";
+    await uploadImage(previousState, tempBlobUrl);
   };
 
   // Upload selected image file to backend
-  const uploadImage = async () => {
+  const uploadImage = async (
+    previousState: { previewUrl: string | null; ctaIcon: string; ctaFile: string; ctaUrl: string },
+    tempBlobUrl: string
+  ) => {
     if (!customIconFile.value) return;
 
     const formData = new FormData();
@@ -283,13 +286,24 @@
 
     try {
       const response = await new FormSettingService().uploadImage(formData);
-      if (response.status === 1) {
+      if (response.status === 1 && response.image && response.fullPath) {
         displayRuleSetting.value.custom_cta_file = response.image;
         displayRuleSetting.value.custom_cta_url = response.fullPath;
+        displayRuleSetting.value.cta_icon = "upload";
+        customIconUrl.value = response.fullPath;
+      } else {
+        throw new Error(response.message || "Image upload failed");
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Failed to upload custom icon:", error);
-      toast.error("Image upload failed");
+      customIconUrl.value = previousState.previewUrl;
+      displayRuleSetting.value.cta_icon = previousState.ctaIcon;
+      displayRuleSetting.value.custom_cta_file = previousState.ctaFile;
+      displayRuleSetting.value.custom_cta_url = previousState.ctaUrl;
+      toast.error(error?.response?.data?.message || error?.message || "Image upload failed");
+    } finally {
+      customIconFile.value = null;
+      URL.revokeObjectURL(tempBlobUrl);
     }
   };
 
@@ -300,12 +314,15 @@
     customIconUrl.value = null;
     displayRuleSetting.value.custom_cta_file = "";
     displayRuleSetting.value.custom_cta_url = "";
+    if (displayRuleSetting.value.cta_icon === "upload") {
+      displayRuleSetting.value.cta_icon = "chat-lines";
+    }
   };
 
   // Call server API to delete the image from server
   const removeImage = async () => {
     const imgName = displayRuleSetting.value.custom_cta_file;
-    if (!imgName) return;
+    if (!imgName || /^(blob:|data:)/i.test(imgName)) return;
     try {
       const response = await new FormSettingService().removeUploadedImage({ image_name: imgName });
       if (response.status === 1) {
@@ -334,8 +351,8 @@
     displayRuleSetting,
     (newVal) => {
       Object.assign(DisplayRuleSettingStore.displayRuleSetting, newVal);
-      if (displayRuleSetting.value.custom_cta_url !== "") {
-        customIconUrl.value = displayRuleSetting.value.custom_cta_url;
+      if (!customIconFile.value) {
+        customIconUrl.value = displayRuleSetting.value.custom_cta_url || null;
       }
     },
     { deep: true, immediate: true }

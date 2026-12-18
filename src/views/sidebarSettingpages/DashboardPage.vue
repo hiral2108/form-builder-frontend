@@ -268,7 +268,7 @@
         class="bg-white rounded-2xl border border-slate-200/60 shadow-[0_2px_8px_rgba(0,0,0,0.02)] p-4 sm:p-6 mb-6 hover:shadow-[0_8px_16px_rgba(0,0,0,0.04)] transition-all duration-300 overflow-x-auto max-[600px]:hidden">
         <div class="mb-4">
           <h3 class="text-base font-bold text-slate-800 tracking-tight">Performance Analytics</h3>
-          <p class="text-xs text-slate-400 mt-0.5">Visual representation of views and form submissions over time.</p>
+          <p class="text-xs text-slate-400 mt-0.5">Visual representation of views and clicks over time.</p>
         </div>
         <div class="w-full min-w-[500px] h-70 relative">
           <LineChart :dateList="dateData" :viewData="viewData" :clickData="clickData" />
@@ -385,19 +385,23 @@ const handleCreateClick = () => {
 
 // Fetch Stats from Backend
 let isFetchingStats = false;
+let lastSilentRefreshAt = 0;
+
 const fetchDashboardStats = async (silent = false) => {
-  if (silent && isFetchingStats) return; // avoid double call (focus + visibilitychange)
+  if (silent && isFetchingStats) return;
   isFetchingStats = true;
   try {
-    if (!silent) isLoading.value = true; // skeleton only on first load / filter change
-    getCurrentUser();
+    if (!silent) isLoading.value = true;
     const payload: any = { filter: selectedFilter.value };
     if (selectedFilter.value === 'custom' && dateRange.value) {
       payload.start_date = dateRange.value[0];
       payload.end_date = dateRange.value[1];
     }
 
-    const response = await new FormService().getDashboardData(payload);
+    const [response] = await Promise.all([
+      new FormService().getDashboardData(payload),
+      silent ? getCurrentUser() : Promise.resolve(),
+    ]);
     if (response && response.status === 1) {
       views.value = response.totalViews || 0;
       clicks.value = response.totalClicks || 0;
@@ -414,37 +418,21 @@ const fetchDashboardStats = async (silent = false) => {
   } catch (error) {
     console.error("Failed to fetch stats for dashboard:", error);
   } finally {
-    isLoading.value = false; // <-- Turn loader OFF when done (success or fail)
+    isLoading.value = false;
     isFetchingStats = false;
   }
 };
 
-// onMounted(async () => {
-//   try {
-//     const response = await new FormService().getFormsFilter({ time: "all_time", start_date: "", end_date: "" }, 1);
-//     totalForms.value = response.totalWidget || 0;
-//   } catch (error) {
-//     console.error("Failed to fetch forms for dashboard:", error);
-//   }
-
-//   await fetchDashboardStats();
-// });
-
 const handleTabFocus = () => {
-  if (document.visibilityState === "visible") {
-    fetchDashboardStats(true); // silent refresh: no skeleton
-  }
+  if (document.visibilityState !== "visible") return;
+  const now = Date.now();
+  if (now - lastSilentRefreshAt < 3000) return; // avoid duplicate refresh from focus + visibilitychange
+  lastSilentRefreshAt = now;
+  fetchDashboardStats(true); // silent refresh: no skeleton
 };
+
 onMounted(async () => {
-  try {
-    const response = await new FormService().getFormsFilter({ time: "all_time", start_date: "", end_date: "" }, 1);
-    totalForms.value = response.totalWidget || 0;
-  } catch (error) {
-    console.error("Failed to fetch forms for dashboard:", error);
-  }
-  // Fetch fresh user profile & visitors from database immediately on page load
-  await getCurrentUser();
-  await fetchDashboardStats();
+  await Promise.all([getCurrentUser(), fetchDashboardStats()]);
   // Listen to tab switch: automatically updates visitors count without manual refresh
   window.addEventListener("focus", handleTabFocus);
   document.addEventListener("visibilitychange", handleTabFocus);

@@ -273,6 +273,7 @@ const uploadEditorImage = async (quill: Quill, file: File, index?: number) => {
 
   const formData = new FormData();
   formData.append("image", file);
+  formData.append("source", "editor");
 
   try {
     const response = await new FormSettingService().uploadImage(formData);
@@ -397,7 +398,7 @@ const editorToolbar = [
   [{ list: "ordered" }, { list: "bullet" }],
   ["blockquote"],
   [{ align: [] }],
-  ["link", "image", "code-block"],
+  ["link", "image"],
 ];
 
 watch(
@@ -408,66 +409,6 @@ watch(
   { deep: true, immediate: true }
 );
 </script>
-
-<!-- <style scoped>
-    :deep(.quill-editor-wrapper) {
-    border: 1px solid #d1d5db;
-    border-radius: 12px;
-    overflow: hidden;
-    background-color: #ffffff;
-    transition:
-      border-color 0.2s,
-      box-shadow 0.2s;
-    width: 100%;
-  }
-
-  :deep(.quill-editor-wrapper.has-error:not(:focus-within)) {
-    border-color: #ef4444 !important;
-  }
-
-  :deep(.quill-editor-wrapper:focus-within) {
-    border-color: transparent !important;
-    box-shadow: 0 0 0 2px #14b8a6 !important;
-  }
-
-  :deep(.ql-toolbar.ql-snow) {
-    border: none !important;
-    border-bottom: 1px solid #e2e8f0 !important;
-    background-color: #f8fafc;
-    padding: 8px 12px !important;
-  }
-
-  :deep(.ql-container.ql-snow) {
-    border: none !important;
-    min-height: 120px;
-    font-size: 0.875rem;
-  }
-
-  :deep(.ql-editor) {
-    min-height: 120px;
-    max-height: 120px;
-    overflow-y: auto;
-    padding: 10px 14px !important;
-  }
-
-  :deep(.ql-editor.ql-blank::before) {
-    left: 16px !important;
-    font-style: normal;
-    color: #94a3b8;
-  }
-
-    /* PRO Upgrade Hover Blur & Overlay Reveal */
-  .pro-content:hover .pro-overlay {
-    display: flex !important;
-  }
-  
-  .pro-content:hover .email-settings-fields-container {
-    filter: blur(3px);
-    pointer-events: none; /* Prevents clicking fields when blurred */
-    transition: filter 0.2s ease-in-out;
-  }
-</style> -->
-
 
 <style scoped>
 :deep(.quill-editor-wrapper) {
@@ -658,5 +599,16 @@ watch(
   overflow: hidden !important;
   text-overflow: ellipsis !important;
   display: block !important;
+}
+
+/* PRO Upgrade Hover Blur & Overlay Reveal */
+.pro-content:hover .pro-overlay {
+  display: flex !important;
+}
+
+.pro-content:hover .email-settings-fields-container {
+  filter: blur(3px);
+  pointer-events: none; /* Prevents clicking fields when blurred */
+  transition: filter 0.2s ease-in-out;
 }
 </style>

@@ -14,6 +14,7 @@ import { useDevicesStore } from "@/stores/deviceSetting";
 import FormSettingService from "@/services/api/form-setting-services";
 
 const isWidgetDataLoading = ref(true);
+const widgetLoadError = ref<string | null>(null);
 const validationErrors = reactive<Record<string, string>>({});
 
 export function formSetting() {
@@ -78,19 +79,30 @@ export function formSetting() {
   };
 
   // Fetch form details and populate reactive Pinia stores
-  const fetchWidgetSetting = async (uniqueId: string) => {
+  const fetchWidgetSetting = async (uniqueId: string): Promise<boolean> => {
     resetFormStores();
+    widgetLoadError.value = null;
     try {
       isWidgetDataLoading.value = true;
-      if (!uniqueId) {
-        throw new Error("Invalid widget id");
+      if (!uniqueId || !uniqueId.trim()) {
+        return false;
       }
 
       const response = await new FormSettingService().getWidgetSetting(uniqueId);
 
-      if (!response || !response.data) {
+      if (!response) {
+        widgetLoadError.value = "Failed to load form settings. Please try again.";
+        return true;
+      }
+
+      if (!response.data) {
+        const resAny = response as any;
+        if (resAny.status !== undefined && resAny.status !== 1 && resAny.message !== "Form setting not found") {
+          widgetLoadError.value = resAny.message || "Failed to load form settings. Please try again.";
+          return true;
+        }
         console.warn("Widget settings not found or response empty");
-        return;
+        return true;
       }
 
       const data = response.data;
@@ -106,9 +118,20 @@ export function formSetting() {
       dateTimeSetting.value = withDefault(data.date_time_setting, DateTimeSettingsStore.dateTimeSetting);
       dayHourSetting.value = withDefault(data.day_hour_setting, DayHourSettingsStore.dayHourSetting);
       countryTargeting.value = withDefault(data.country_rule_setting, CountryTargetingStore.countryTargeting);
-      deviceSetting.value = withDefault(data.device_setting, deviceStore.deviceSetting);  
-    } catch (error) {
+      deviceSetting.value = withDefault(data.device_setting, deviceStore.deviceSetting);
+
+      return true;
+    } catch (error: any) {
       console.error("Failed to load form details:", error);
+      const status = error?.response?.status;
+      if (status === 400 || status === 403 || status === 404) {
+        return false;
+      }
+      widgetLoadError.value =
+        error?.response?.data?.message ||
+        error?.message ||
+        "Failed to load form settings. Please try again.";
+      return true;
     } finally {
       isWidgetDataLoading.value = false;
     }
@@ -120,6 +143,7 @@ export function formSetting() {
 
   return {
     isWidgetDataLoading,
+    widgetLoadError,
     formFieldSetting,
     formStyleSetting,
     clearValidation,

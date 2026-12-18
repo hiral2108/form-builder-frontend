@@ -16,14 +16,14 @@
           </router-link>
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" @click="prevStep" :disabled="currentStep === 1"
+          <button type="button" @click="prevStep" :disabled="Boolean(widgetLoadError) || isWidgetDataLoading || currentStep === 1"
             class="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 font-medium rounded-lg text-sm transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
             <span class="flex items-center justify-center">
               <img v-svg-inline src="@/assets/icons/settingpage/arrow-left-s-line.svg" alt="Back" class="w-5 h-5" />
             </span>
             <span class="max-[570px]:hidden font-medium">Back</span>
           </button>
-          <button type="button" @click="nextStep" :disabled="currentStep === 5 || isStepDisabled(currentStep + 1)"
+          <button type="button" @click="nextStep" :disabled="Boolean(widgetLoadError) || isWidgetDataLoading || currentStep === 5 || isStepDisabled(currentStep + 1)"
             class="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 font-medium rounded-lg text-sm transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
             <span class="max-[570px]:hidden font-medium">Next</span>
             <span class="flex items-center justify-center">
@@ -33,12 +33,12 @@
 
           <div class="relative">
             <div class="inline-flex rounded-lg overflow-hidden bg-teal-600 shadow-md"
-              :class="{ 'opacity-75': isLoading }">
-              <button type="button" :disabled="isLoading" @click="
+              :class="{ 'opacity-75': isLoading || Boolean(widgetLoadError) || isWidgetDataLoading }">
+              <button type="button" :disabled="isLoading || isWidgetDataLoading || Boolean(widgetLoadError)" @click="
                 isRedirectToDashboard = false;
               saveFormSettings();
               "
-                class="text-white hover:bg-teal-700 cursor-pointer transition-colors flex items-center save-changes px-4 py-2 font-semibold text-sm disabled:cursor-not-allowed">
+                class="text-white hover:bg-teal-700 cursor-pointer transition-colors flex items-center save-changes px-4 py-2 font-semibold text-sm disabled:opacity-60 disabled:cursor-not-allowed">
                 <span class="flex items-center gap-2">
                   <span class="max-[420px]:hidden">Save Changes</span>
                   <span class="min-[420px]:hidden">Save</span>
@@ -46,8 +46,8 @@
                 </span>
               </button>
 
-              <button type="button" :disabled="isLoading" @click.stop="toggleSaveDropdown"
-                class="px-3 py-2 border-l border-teal-500 flex items-center justify-center hover:bg-teal-700 cursor-pointer save-dropdown-icon disabled:cursor-not-allowed">
+              <button type="button" :disabled="isLoading || isWidgetDataLoading || Boolean(widgetLoadError)" @click.stop="toggleSaveDropdown"
+                class="px-3 py-2 border-l border-teal-500 flex items-center justify-center hover:bg-teal-700 cursor-pointer save-dropdown-icon disabled:opacity-60 disabled:cursor-not-allowed">
                 <img v-svg-inline src="@/assets/icons/form-settings/arrow-down-s-line.svg" alt="Save button dropdown"
                   class="w-5 h-5 text-white" />
               </button>
@@ -112,11 +112,23 @@
         <div class="animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-teal-600"></div>
       </div>
 
-      <FormFields v-if="currentStep === 1" :isLoading="isWidgetDataLoading" />
-      <FormStyle v-if="!isWidgetDataLoading && currentStep === 2" />
-      <DisplayRules v-if="!isWidgetDataLoading && currentStep === 3" />
-      <MessageAndNotification v-if="!isWidgetDataLoading && currentStep === 4" />
-      <TriggerAndTargeting v-if="!isWidgetDataLoading && currentStep === 5" />
+      <div v-if="!isWidgetDataLoading && widgetLoadError"
+        class="max-w-md mx-auto my-12 bg-white rounded-2xl shadow-sm border border-slate-200 p-8 text-center">
+        <h2 class="text-lg font-bold text-slate-800 mb-2">Unable to Load Form Settings</h2>
+        <p class="text-sm text-slate-500 mb-6">{{ widgetLoadError }}</p>
+        <button type="button" @click="retryLoad"
+          class="bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm px-5 py-2.5 rounded-lg cursor-pointer transition-colors">
+          Retry
+        </button>
+      </div>
+
+      <template v-else>
+        <FormFields v-if="currentStep === 1" :isLoading="isWidgetDataLoading" />
+        <FormStyle v-if="!isWidgetDataLoading && currentStep === 2" />
+        <DisplayRules v-if="!isWidgetDataLoading && currentStep === 3" />
+        <MessageAndNotification v-if="!isWidgetDataLoading && currentStep === 4" />
+        <TriggerAndTargeting v-if="!isWidgetDataLoading && currentStep === 5" />
+      </template>
     </main>
   </div>
 </template>
@@ -175,9 +187,16 @@ const {
   countryTargeting,
   validationErrors,
   isWidgetDataLoading,
+  widgetLoadError,
   deviceSetting,
   fetchWidgetSetting,
 } = formSetting();
+
+const retryLoad = () => {
+  if (typeof route.params.uniqueId === "string") {
+    fetchWidgetSetting(route.params.uniqueId);
+  }
+};
 
 const hasVisibleFields = computed(() => {
   const fields = formFieldSetting.value?.fields || [];
@@ -308,8 +327,18 @@ const validateMessageAndNotification = (): boolean => {
 
   // 1. Custom URL validation (if option is selected)
   if (submissionSetting.value.confirmationType === "custom_url") {
-    if (!submissionSetting.value.customUrl || !submissionSetting.value.customUrl.trim()) {
+    const rawCustomUrl = submissionSetting.value.customUrl?.trim() || "";
+    if (!rawCustomUrl) {
       validationErrors.custom_url = "Custom URL is required";
+    } else {
+      try {
+        const parsed = new URL(rawCustomUrl);
+        if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+          validationErrors.custom_url = "Please enter a valid URL starting with http:// or https://";
+        }
+      } catch {
+        validationErrors.custom_url = "Please enter a valid URL starting with http:// or https://";
+      }
     }
   }
 
@@ -454,6 +483,7 @@ const validateTriggersAndTargetingSettings = (): boolean => {
 
 // Save Settings Submit Handler
 const saveFormSettings = async () => {
+  if (isWidgetDataLoading.value || widgetLoadError.value) return;
   if (!validateFormFields()) return;
   if (!validateDisplayRules()) return;
   Object.keys(validationErrors).forEach((k) => delete validationErrors[k]);
@@ -495,8 +525,8 @@ const saveFormSettings = async () => {
     } else {
       toast.error(response.message || "Failed to save settings");
     }
-  } catch (error) {
-    toast.error("Failed to save settings");
+  } catch (error: any) {
+    toast.error(error?.response?.data?.message || "Failed to save settings");
     console.error(error);
   } finally {
     setTimeout(() => {
@@ -528,9 +558,15 @@ const handleStepNavigation = (stepNumber: number) => {
 // Watch for Route Param Changes to trigger fetching details on mounted
 watch(
   () => route.params.uniqueId,
-  (id) => {
-    if (typeof id === "string") {
-      fetchWidgetSetting(id);
+  async (id) => {
+    if (typeof id !== "string" || !id.trim()) {
+      router.replace("/forms");
+      return;
+    }
+
+    const hasAccess = await fetchWidgetSetting(id);
+    if (!hasAccess) {
+      router.replace("/forms");
     }
   },
   { immediate: true }

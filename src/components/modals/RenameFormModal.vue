@@ -30,7 +30,7 @@
         @input="renameFormTitle = $event"
         @blur="$v.renameFormTitle.$touch()"
       />
-      <p class="text-xs! text-slate-400 mt-2! mb-0!">This name will be displayed in your dashboard list</p>
+      <p class="text-xs! text-slate-400 mt-2! mb-0!">This name will be displayed in your widgets list</p>
     </div>
   </ModalComponent>
 </template>

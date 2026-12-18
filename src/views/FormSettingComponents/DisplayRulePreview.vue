@@ -13,8 +13,11 @@
             color: var(--widget-text-color);
           "
           class="font-semibold text-sm tracking-wide shadow-md cursor-pointer pointer-events-auto flex items-center justify-center text-center">
-          <span class="whitespace-normal break-words text-center leading-snug">{{ displayRuleSetting.button_text
-          }}</span>
+          <span
+            class="whitespace-normal break-words text-center leading-snug"
+            :class="{ 'rotate-180': displayRuleSetting.sticky_buttton_position === 'left' }">
+            {{ displayRuleSetting.button_text }}
+          </span>
         </button>
       </div>
     </template>
@@ -202,7 +205,7 @@ const stickyPositionClasses = computed(() => {
     let vertical = "top-1/2 -translate-y-1/2";
     if (align === "top") vertical = "top-6";
     if (align === "bottom") vertical = "bottom-6";
-    return `absolute left-0 ${vertical} [writing-mode:vertical-rl] [text-orientation:mixed] rotate-360 py-3 px-5 rounded-r-lg min-h-[100px] max-h-[180px]`;
+    return `absolute left-0 ${vertical} [writing-mode:vertical-rl] [text-orientation:mixed] py-3 px-5 rounded-r-lg min-h-[100px] max-h-[180px]`;
   }
 
   if (side === "bottom") {

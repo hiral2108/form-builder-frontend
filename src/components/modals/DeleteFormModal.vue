@@ -19,7 +19,7 @@
   >
     <div class="text-center">
       <p class="text-slate-800 font-medium mb-2! mt-0! text-base!">Are you sure you want to delete this form?</p>
-      <p class="text-sm! text-slate-500 my-0!">This form and all its submissions and analytics will be permanently removed.</p>
+      <p class="text-sm! text-slate-500 my-0!">This form and analytics will be permanently removed.</p>
     </div>
   </ModalComponent>
 </template>

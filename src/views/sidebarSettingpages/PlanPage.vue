@@ -326,7 +326,7 @@
     if (name?.toLowerCase() === "free") {
       return "Ideal for individuals and small businesses<br>just getting started.";
     }
-    return "Full power of FormFlow with advanced targeting<br>and unlimited growth.";
+    return "Full power of Form Builder with advanced targeting<br>and unlimited growth.";
   };
 
   // Resolve a plan's id dynamically from the fetched plan list instead of hardcoding 1/2

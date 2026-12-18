@@ -1,7 +1,15 @@
 <template>
-  <div class="flex flex-col items-center justify-center h-[60vh] gap-4">
-    <div class="loader-spinner"></div>
-    <p class="text-sm text-slate-500">Finalizing your plan...</p>
+  <div
+    class="absolute inset-0 flex items-center justify-center bg-slate-50/80 backdrop-blur-[1.5px] z-[35] rounded-[20px]">
+    <div class="flex flex-col items-center gap-4">
+      <div class="meta-loader">
+        <span></span>
+        <span></span>
+        <span></span>
+        <span></span>
+      </div>
+      <span class="text-sm font-semibold text-slate-500 tracking-wide select-none">Loading...</span>
+    </div>
   </div>
 </template>
 
@@ -57,16 +65,47 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.loader-spinner {
-  width: 40px;
-  height: 40px;
-  border: 4px solid #bbb;
-  border-top-color: #0d9488;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
+.meta-loader {
+  position: relative;
+  width: 48px;
+  height: 48px;
 }
-@keyframes spin {
-  to {
+
+.meta-loader span {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  border-top-color: #0d9488;
+  animation: meta-spin 1.2s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+}
+
+.meta-loader span:nth-child(1) {
+  animation-delay: -0.45s;
+  opacity: 1;
+}
+
+.meta-loader span:nth-child(2) {
+  animation-delay: -0.3s;
+  opacity: 0.7;
+}
+
+.meta-loader span:nth-child(3) {
+  animation-delay: -0.15s;
+  opacity: 0.4;
+}
+
+.meta-loader span:nth-child(4) {
+  animation-delay: 0s;
+  opacity: 0.2;
+}
+
+@keyframes meta-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
     transform: rotate(360deg);
   }
 }

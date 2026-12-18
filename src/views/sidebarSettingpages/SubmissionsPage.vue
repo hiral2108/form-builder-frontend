@@ -147,7 +147,9 @@
                 </div>
               </td>
 
-              <td class="py-4 px-6 text-center text-sm font-medium text-slate-800">
+              <td
+                class="py-4 px-6 text-center text-sm font-medium text-slate-800 max-w-[260px]"
+                style="overflow-wrap: anywhere; word-break: break-word;">
                 {{ submission.formName }}
               </td>
 
@@ -304,30 +306,51 @@
         </div>
 
         <!-- Content Body -->
-        <div class="p-5 space-y-4">
+        <div class="p-5 space-y-4 min-w-0">
           <!-- Submission Sub-Header -->
           <div class="flex items-center gap-3 pb-3 border-b border-slate-100">
-            <div class="w-10 h-10 rounded-full bg-teal-100 flex items-center justify-center text-teal-700">
+            <div class="w-10 h-10 shrink-0 rounded-full bg-teal-100 flex items-center justify-center text-teal-700">
               <img v-svg-inline src="@/assets/icons/settingpage/file-list-3-line.svg" class="w-6 h-6" />
             </div>
-            <div>
-              <p class="text-sm font-semibold text-slate-800">sub-{{ selectedSubmission.id }}</p>
+            <div class="min-w-0 flex-1">
+              <p
+                class="text-sm font-semibold text-slate-800"
+                style="overflow-wrap: anywhere; word-break: break-word;">
+                {{ selectedSubmission.formName }}
+              </p>
               <p class="text-xs text-slate-500">
-                {{ selectedSubmission.formName }} · {{ selectedSubmission.createdAt }}
+                {{ selectedSubmission.createdAt }}
               </p>
             </div>
           </div>
 
           <!-- Data Fields List -->
-          <div>
+          <div class="min-w-0">
             <h4 class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">Submitted Data</h4>
             <div class="space-y-2.5">
               <div
-                v-for="(val, label) in selectedSubmission.submittedData"
-                :key="label"
-                class="bg-slate-50 rounded-lg p-3">
-                <label class="block text-xs font-medium text-slate-500 uppercase mb-1">{{ label }}</label>
-                <p class="text-sm text-slate-800 whitespace-pre-line">{{ val }}</p>
+                v-for="(field, idx) in selectedSubmission.submittedData"
+                :key="`${field.label}-${idx}`"
+                class="bg-slate-50 rounded-lg p-3 min-w-0">
+                <label
+                  class="block text-xs font-medium text-slate-500 uppercase mb-1"
+                  style="overflow-wrap: anywhere; word-break: break-word;">
+                  {{ field.label }}
+                </label>
+                <a
+                  v-if="typeof field.value === 'string' && /^https?:\/\//i.test(field.value.trim())"
+                  :href="field.value.trim()"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="text-sm text-teal-600 hover:text-teal-700 underline break-all">
+                  {{ getSubmissionLinkLabel(field.value.trim()) }}
+                </a>
+                <p
+                  v-else
+                  class="text-sm text-slate-800 whitespace-pre-line"
+                  style="overflow-wrap: anywhere; word-break: break-word;">
+                  {{ field.value }}
+                </p>
               </div>
             </div>
           </div>
@@ -372,12 +395,17 @@
 
   const toast = useToast();
 
+  export interface SubmittedFieldItem {
+    label: string;
+    value: string | number | boolean;
+  }
+
   export interface SubmissionLocal {
     id: number;
     formName: string;
     createdAt: string;
     pageUrl: string;
-    submittedData: Record<string, string | number | boolean>;
+    submittedData: SubmittedFieldItem[];
   }
 
   // Loading & Filter States
@@ -453,8 +481,8 @@
 
       // Map backend response properties safely into component state
       submissions.value = rawList.map((item: LeadItem) => {
-        // Transform the backend fields array into key-value pairs for the Details Drawer
-        const submittedData: Record<string, string | number | boolean> = {};
+        // Transform the backend fields array into an ordered list so duplicate labels don't overwrite each other
+        const submittedData: SubmittedFieldItem[] = [];
         if (Array.isArray(item.fields)) {
           item.fields.forEach((f) => {
             if (!f.field_name) return;
@@ -475,7 +503,7 @@
               display = raw;
             }
 
-            submittedData[f.field_name] = display;
+            submittedData.push({ label: f.field_name, value: display });
           });
         }
 
@@ -523,6 +551,18 @@
     const hh = String(date.getHours()).padStart(2, "0");
     const min = String(date.getMinutes()).padStart(2, "0");
     return `${yyyy}-${mm}-${dd} ${hh}:${min}`;
+  };
+
+  const getSubmissionLinkLabel = (url: string) => {
+    try {
+      const parsed = new URL(url);
+      if (parsed.pathname.includes("submission-files")) {
+        return parsed.searchParams.get("name") || "Download File";
+      }
+    } catch {
+      // Fall back to showing the URL string as-is
+    }
+    return url;
   };
 
   // Trigger Modals

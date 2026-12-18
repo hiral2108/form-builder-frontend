@@ -27,7 +27,13 @@ $axios.interceptors.request.use(
 function logoutAndRedirect() {
   sessionStorage.removeItem("authToken");
   localStorage.removeItem("authToken");
-  window.location.href = "/login";
+  if (window.location.pathname.startsWith("/plan/")) {
+    const fullPath = window.location.pathname + window.location.search;
+    sessionStorage.setItem("redirectPath", fullPath);
+    localStorage.setItem("redirectPath", fullPath);
+  }
+  const shop = sessionStorage.getItem("shop_url") || localStorage.getItem("shop_url");
+  window.location.href = shop ? `/shopify/auth?shop=${encodeURIComponent(shop)}` : "/login";
 }
 
 // Ensures concurrent 401s (multiple in-flight requests all expiring at once)

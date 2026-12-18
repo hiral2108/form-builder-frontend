@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory } from "vue-router";
+import { createRouter, createWebHistory, type RouteLocationNormalized } from "vue-router";
 import { showErrorMessage } from "@/utils";
 import UserService from "@/services/api/user-services";
 import { isRouteLoading } from "@/composable/useRouteLoader";
@@ -16,13 +16,13 @@ const routes = [
         path: "login",
         name: "login",
         component: () => import("@/views/auth/UnAuthorized.vue"),
-        meta: { guest: true },
+        meta: { guest: true, title: "Unauthorized" },
       },
       {
         path: "register",
         name: "register",
         component: () => import("@/views/auth/UserRegister.vue"),
-        meta: { guest: true },
+        meta: { guest: true, title: "Register" },
       },
     ],
   },
@@ -34,43 +34,50 @@ const routes = [
         path: "/dashboard",
         name: "DashboardPage",
         component: () => import("@/views/sidebarSettingpages/DashboardPage.vue"),
-        meta: { requireAuth: true },
+        meta: { requireAuth: true, title: "Dashboard" },
       },
       {
         path: "/forms",
         name: "FormsPage",
         component: () => import("@/views/sidebarSettingpages/FormsListPage.vue"),
-        meta: { requireAuth: true },
+        meta: { requireAuth: true, title: "Forms" },
       },
       {
         path: "/submissions",
         name: "SubmissionsPage",
         component: () => import("@/views/sidebarSettingpages/SubmissionsPage.vue"),
-        meta: { requireAuth: true },
+        meta: { requireAuth: true, title: "Submissions" },
       },
       {
         path: "/plan",
         name: "PlanPage",
         component: () => import("@/views/sidebarSettingpages/PlanPage.vue"),
-        meta: { requireAuth: true },
+        meta: { requireAuth: true, title: "Plans" },
       },
       {
         path: "/plan/annual",
         name: "PlanAnnualReturn",
         component: () => import("@/views/sidebarSettingpages/PlanReturnPage.vue"),
-        meta: { requireAuth: true },
+        meta: { requireAuth: true, title: "Plan Confirmation" },
       },
       {
         path: "/plan/month",
         name: "PlanMonthReturn",
         component: () => import("@/views/sidebarSettingpages/PlanReturnPage.vue"),
-        meta: { requireAuth: true },
+        meta: { requireAuth: true, title: "Plan Confirmation" },
       },
       {
         path: "/form-settings/:uniqueId?",
         name: "FormSettingsPage",
         component: () => import("@/views/sidebarSettingpages/FormSettingsPage.vue"),
-        meta: { requireAuth: true },
+        meta: { requireAuth: true, title: "Form Settings" },
+        beforeEnter: (to: RouteLocationNormalized) => {
+          const id = to.params.uniqueId;
+          if (typeof id !== "string" || !id.trim()) {
+            return { path: "/forms" };
+          }
+          return true;
+        },
       },
     ],
   },
@@ -78,6 +85,13 @@ const routes = [
     path: "/shopify/auth",
     name: "ShopifyInstall",
     component: () => import("@/views/auth/ShopifyInstall.vue"),
+    meta: { title: "Installing" },
+  },
+  {
+    path: "/:pathMatch(.*)*",
+    name: "NotFound",
+    component: () => import("@/views/NotFound.vue"),
+    meta: { title: "Page Not Found" },
   },
 ];
 
@@ -99,10 +113,16 @@ router.beforeEach(async (to, _from) => {
 
   // 🔍 Check BOTH session and local storage
   const auth = sessionStorage.getItem("authToken") || localStorage.getItem("authToken");
-  const redirectPath = sessionStorage.getItem("redirectPath");
+  const redirectPath = sessionStorage.getItem("redirectPath") || localStorage.getItem("redirectPath");
+  const shopParam = (to.query.shop as string) || sessionStorage.getItem("shop_url") || localStorage.getItem("shop_url");
 
-  // 1. If user is already logged in and tries to go to Login/Register, send them to Dashboard
+  // 1. If user is already logged in and tries to go to Login/Register, honor redirectPath or go to Dashboard
   if (isGuestRoute && auth) {
+    if (redirectPath) {
+      sessionStorage.removeItem("redirectPath");
+      localStorage.removeItem("redirectPath");
+      return redirectPath;
+    }
     return { path: "/dashboard" };
   }
 
@@ -110,9 +130,13 @@ router.beforeEach(async (to, _from) => {
     return true;
   }
 
-  // 2. Not logged in -> redirect to login
+  // 2. Not logged in -> preserve full path (including query params) and re-auth Shopify if shop is known
   if (!auth) {
     sessionStorage.setItem("redirectPath", to.fullPath);
+    localStorage.setItem("redirectPath", to.fullPath);
+    if (shopParam) {
+      return { path: "/shopify/auth", query: { shop: shopParam } };
+    }
     return { path: "/login" };
   }
 
@@ -143,23 +167,31 @@ router.beforeEach(async (to, _from) => {
         return false; // Cancels navigation, keeping them safe on the current page
       }
 
-      // If the server explicitly rejected the token, clear it and redirect to login
+      // If the server explicitly rejected the token, clear it and re-auth Shopify if shop is known
       sessionStorage.removeItem("authToken");
       localStorage.removeItem("authToken");
       sessionStorage.setItem("redirectPath", to.fullPath);
+      localStorage.setItem("redirectPath", to.fullPath);
+      if (shopParam) {
+        return { path: "/shopify/auth", query: { shop: shopParam } };
+      }
       return { path: "/login" };
     }
 
     if (redirectPath && auth && isVerifyToken) {
       sessionStorage.removeItem("redirectPath");
-      return { path: redirectPath };
+      localStorage.removeItem("redirectPath");
+      return redirectPath;
     }
 
     return true;
   }
 });
 
-router.afterEach(() => {
+router.afterEach((to) => {
+  const pageTitle = typeof to.meta?.title === "string" ? to.meta.title : "";
+  document.title = pageTitle ? `${pageTitle} | Form Builder` : "Form Builder";
+
   // small delay prevents flicker
   setTimeout(() => {
     isRouteLoading.value = false;
